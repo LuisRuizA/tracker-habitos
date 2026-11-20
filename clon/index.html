@@ -1,19 +1,92 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recreación · Inicio</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header>
-      <!-- Tu marca, no la del sitio original -->
-    </header>
-    <main>
-      <!-- Pantalla 1 de 3 -->
-    </main>
-    <footer></footer>
-    <script src="./main.js"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseHábito — Tu ritmo diario</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-logo" aria-hidden="true">◈</span>
+      <div>
+        <h1 class="brand-name">PulseHábito</h1>
+        <p class="brand-tag">Constancia sin enredos</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Vistas principales">
+      <button type="button" class="tab-btn active" data-view="habitos">1. Hábitos</button>
+      <button type="button" class="tab-btn" data-view="progreso">2. Progreso</button>
+      <button type="button" class="tab-btn" data-view="ajustes">3. Ajustes</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- Pantalla 1 de 3: Hábitos -->
+    <section id="view-habitos" class="view active" aria-label="Pantalla de hábitos">
+      <form id="habit-form" class="habit-form">
+        <input id="habit-input" type="text" placeholder="Nuevo hábito (ej. Tomar 2L de agua, Estirar 10 min)..."
+          required />
+        <select id="habit-type" aria-label="Tipo de hábito">
+          <option value="positivo">Sumar (+)</option>
+          <option value="evitar">Evitar (-)</option>
+        </select>
+        <button type="submit" class="btn-primary">Añadir</button>
+      </form>
+
+      <div class="toolbar">
+        <input id="search-input" type="search" placeholder="Buscar hábito..." />
+        <div class="filter-group">
+          <button type="button" class="filter-btn active" data-filter="todos">Todos</button>
+          <button type="button" class="filter-btn" data-filter="positivo">Sumar</button>
+          <button type="button" class="filter-btn" data-filter="evitar">Evitar</button>
+        </div>
+      </div>
+
+      <ul id="habit-list" class="habit-list"></ul>
+    </section>
+
+    <!-- Pantalla 2 de 3: Progreso -->
+    <section id="view-progreso" class="view" aria-label="Pantalla de progreso">
+      <h2>Tu resumen del día</h2>
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-label">Hábitos registrados</span>
+          <strong id="stat-total" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Marcados hoy</span>
+          <strong id="stat-done" class="stat-value">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Puntos acumulados</span>
+          <strong id="stat-points" class="stat-value">0</strong>
+        </article>
+      </div>
+      <p class="hint">Cada vez que marcas un hábito de "Sumar" ganas +10 pts; si caes en uno de "Evitar", restas -5 pts.
+      </p>
+    </section>
+
+    <!-- Pantalla 3 de 3: Ajustes -->
+    <section id="view-ajustes" class="view" aria-label="Pantalla de ajustes">
+      <h2>Ajustes y datos</h2>
+      <p class="hint">Tus hábitos se guardan automáticamente en este navegador mediante <code>localStorage</code>.</p>
+      <div class="settings-actions">
+        <button type="button" id="btn-demo" class="btn-secondary">Cargar hábitos de ejemplo</button>
+        <button type="button" id="btn-reset" class="btn-danger">Borrar todos los hábitos</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>PulseHábito • Proyecto de práctica HTML, CSS y JS</p>
+  </footer>
+
+  <script src="./main.js" defer></script>
+</body>
+
 </html>
