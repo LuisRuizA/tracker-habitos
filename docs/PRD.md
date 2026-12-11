@@ -84,3 +84,4 @@ El modelo contempla **6 tablas** (superando el mínimo de 5) y **1 relación muc
 |    actualizado_en  |                        |    destino         |
 +--------------------+                        |    captura         |
                                               +--------------------+
+
