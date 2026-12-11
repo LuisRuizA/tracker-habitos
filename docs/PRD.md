@@ -32,3 +32,55 @@ El estado se guarda en `localStorage` bajo la clave `pulsehabito_datos_v1`:
   - `title` (`string`): nombre o descripción corta del hábito.
   - `type` (`"positivo" | "evitar"`): define si suma o resta puntos.
   - `count` (`number`): cantidad de veces que se ha registrado el hábito.
+
+  ---
+
+## 5. Modelo Entidad-Relación (Sprint 2 · H10.1)
+
+El modelo contempla **6 tablas** (superando el mínimo de 5) y **1 relación muchos a muchos (`N:M`)** entre `habitos` y `etiquetas` mediante la tabla intermedia `habito_etiquetas`.
+
+### Diagrama Entidad-Relación
+
+```text
++--------------------+          1          N +--------------------+
+|      usuarios      |------------------------|      habitos       |
++--------------------+                        +--------------------+
+| PK id              |                        | PK id              |
+|    apodo           |                        | FK usuario_id      |
+|    avatar_pieza    |                        |    titulo          |
+|    bando_preferido |                        |    completado_hoy  |
+|    racha_dias      |                        |    ultima_fecha    |
+|    tiempo_segundos |                        |    creado_en       |
++--------------------+                        +--------------------+
+          |                                             |
+          | 1                                           | N
+          |                                             v
+          |                                  +--------------------+
+          |                                  |  habito_etiquetas  | (N:M)
+          |                                  +--------------------+
+          |                                  | PK,FK habito_id    |
+          |                                  | PK,FK etiqueta_id  |
+          |                                  +--------------------+
+          |                                             ^
+          |                                             | N
+          |                                  +--------------------+
+          |                                  |      etiquetas     |
+          |                                  +--------------------+
+          |                                  | PK id              |
+          |                                  |    nombre (UNIQUE) |
+          |                                  |    color_hex       |
+          |                                  +--------------------+
+          |
+          | N
+          v
++--------------------+          1          N +--------------------+
+|  partidas_ajedrez  |------------------------| movimientos_ajedrez|
++--------------------+                        +--------------------+
+| PK id              |                        | PK id              |
+| FK usuario_id      |                        | FK partida_id      |
+|    tablero_json    |                        |    turno_numero    |
+|    jugadas_total   |                        |    bando           |
+|    en_curso        |                        |    origen          |
+|    actualizado_en  |                        |    destino         |
++--------------------+                        |    captura         |
+                                              +--------------------+

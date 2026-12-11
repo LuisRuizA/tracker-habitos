@@ -84,4 +84,14 @@ flowchart LR
   R -. usa .-> S[shared/<br/>structures · algorithms · logger]
 ```
 
-Actualiza esta sección con las funcionalidades de tu producto (historia H2.1).
+### Funcionalidades en `src/` (Hack Hábitos · H2.1)
+
+* **`src/Habits/`**: gestión de hábitos diarios, rachas, tiempo acumulado y etiquetas (`N:M` con `habito_etiquetas`).
+  * `habit.model.ts`: tipos e interfaces del dominio de hábitos y etiquetas.
+  * `habit.repository.ts`: consultas SQL escritas a mano y parametrizadas sobre PostgreSQL.
+  * `habit.routes.ts`: endpoints HTTP REST (listar, ver, crear, editar, borrar).
+  * `habit.api.ts` y `habit.view.ts`: llamadas HTTP del frontend y pantalla/vista de hábitos.
+* **`src/Chess/`**: partidas y movimientos de ajedrez vinculados al usuario.
+  * `chess.model.ts`: tipos e interfaces de `PartidaAjedrez` y `MovimientoAjedrez`.
+  * `chess.repository.ts`, `chess.routes.ts`, `chess.api.ts` y `chess.view.ts`: persistencia SQL, rutas, cliente API y vista del tablero.
+* **`src/app/` y `src/shared/`**: arranque de la app, montaje de rutas y utilidades compartidas sin depender de funcionalidades de negocio.

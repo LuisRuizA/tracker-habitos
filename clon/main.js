@@ -1,180 +1,852 @@
-const STORAGE_KEY = "pulsehabito_datos_v1";
+(function () {
+    const STORAGE_KEY = 'hack_habitos_ajedrez_v8';
 
-const DEFAULT_STATE = {
-    points: 0,
-    habits: [
-        { id: 1, title: "Beber agua al despertar", type: "positivo", count: 0 },
-        { id: 2, title: "Revisar el celular antes de dormir", type: "evitar", count: 0 }
-    ]
-};
+    const AVATAR_PIECES = [
+        { id: 'king', label: 'Rey' },
+        { id: 'queen', label: 'Reina' },
+        { id: 'rook', label: 'Torre' },
+        { id: 'bishop', label: 'Alfil' },
+        { id: 'knight', label: 'Caballo' },
+        { id: 'pawn', label: 'Peón' },
+    ];
 
-let state = loadState();
-let currentFilter = "todos";
-let searchQuery = "";
+    function pieceSvg(type, color) {
+        const fill = color === 'w' ? '#ffffff' : '#1b2432';
+        const stroke = color === 'w' ? '#1e293b' : '#f8fafc';
+        const detail = color === 'w' ? '#334155' : '#cbd5e1';
 
-const habitForm = document.getElementById("habit-form");
-const habitInput = document.getElementById("habit-input");
-const habitType = document.getElementById("habit-type");
-const habitList = document.getElementById("habit-list");
-const searchInput = document.getElementById("search-input");
-const filterButtons = document.querySelectorAll(".filter-btn");
-const tabButtons = document.querySelectorAll(".tab-btn");
-const views = document.querySelectorAll(".view");
-
-const statTotal = document.getElementById("stat-total");
-const statDone = document.getElementById("stat-done");
-const statPoints = document.getElementById("stat-points");
-
-const btnDemo = document.getElementById("btn-demo");
-const btnReset = document.getElementById("btn-reset");
-
-function loadState() {
-    try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        return saved ? JSON.parse(saved) : structuredClone(DEFAULT_STATE);
-    } catch {
-        return structuredClone(DEFAULT_STATE);
-    }
-}
-
-function saveState() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-function renderHabits() {
-    const filtered = state.habits.filter((habit) => {
-        const matchesType = currentFilter === "todos" || habit.type === currentFilter;
-        const matchesText = habit.title.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesType && matchesText;
-    });
-
-    habitList.innerHTML = "";
-
-    if (filtered.length === 0) {
-        habitList.innerHTML = '<li class="hint">No hay hábitos que coincidan con tu filtro.</li>';
-        renderStats();
-        return;
-    }
-
-    filtered.forEach((habit) => {
-        const li = document.createElement("li");
-        li.className = "habit-item";
-
-        const badgeClass = habit.type === "positivo" ? "badge-positivo" : "badge-evitar";
-        const badgeText = habit.type === "positivo" ? "Sumar +10" : "Evitar -5";
-
-        li.innerHTML = `
-      <div class="habit-info">
-        <span class="badge ${badgeClass}">${badgeText}</span>
-        <span><strong>${escapeHtml(habit.title)}</strong> (Veces: ${habit.count})</span>
-      </div>
-      <div class="habit-actions">
-        <button type="button" data-action="mark" data-id="${habit.id}">Registrar</button>
-        <button type="button" class="btn-danger" data-action="delete" data-id="${habit.id}">✕</button>
-      </div>
+        const pedestal = `
+      <rect x="13" y="53" width="38" height="5" rx="2.5" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+      <path d="M17 53 L20 48 H44 L47 53 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
     `;
 
-        habitList.appendChild(li);
-    });
+        const shapes = {
+            pawn: `
+        <circle cx="32" cy="21" r="7.5" fill="${fill}" stroke="${stroke}" stroke-width="2.3"/>
+        <path d="M24 31 C24 28.5 40 28.5 40 31 L38 35 H26 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <path d="M26 35 L22 48 H42 L38 35 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+      `,
+            rook: `
+        <path d="M21 22 H43 L41 48 H23 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+        <path d="M19 22 V13 H25 V17 H29 V13 H35 V17 H39 V13 H45 V22 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <line x1="23" y1="27" x2="41" y2="27" stroke="${detail}" stroke-width="1.6"/>
+      `,
+            knight: `
+        <path d="M22 48 L24 36 C20 33 19 28 23 22 L27 15 L31 18 C37 17 43 21 43 29 C43 34 40 37 39 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="29" cy="22" r="1.8" fill="${stroke}"/>
+        <path d="M35 22 C38 25 39 29 37 34" fill="none" stroke="${detail}" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+            bishop: `
+        <circle cx="32" cy="11" r="2.6" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
+        <path d="M32 14 C24 19 22 28 26 35 L23 48 H41 L38 35 C42 28 40 19 32 14 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+        <path d="M29 23 L35 29 M35 23 L29 29" stroke="${detail}" stroke-width="1.6" stroke-linecap="round"/>
+      `,
+            queen: `
+        <path d="M22 48 L17 20 L25 31 L32 15 L39 31 L47 20 L42 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="17" cy="17" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+        <circle cx="32" cy="12" r="2.5" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+        <circle cx="47" cy="17" r="2.2" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/>
+      `,
+            king: `
+        <path d="M32 10 V19 M28 14 H36" stroke="${stroke}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M22 48 L20 25 C20 21 26 20 32 23 C38 20 44 21 44 25 L42 48 Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round"/>
+        <line x1="22" y1="33" x2="42" y2="33" stroke="${detail}" stroke-width="1.6"/>
+      `,
+        };
 
-    renderStats();
-}
-
-function renderStats() {
-    const totalHabits = state.habits.length;
-    const totalMarks = state.habits.reduce((acc, h) => acc + h.count, 0);
-
-    statTotal.textContent = totalHabits;
-    statDone.textContent = totalMarks;
-    statPoints.textContent = state.points;
-}
-
-function escapeHtml(text) {
-    const div = document.createElement("div");
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-habitForm.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const title = habitInput.value.trim();
-    if (!title) return;
-
-    state.habits.unshift({
-        id: Date.now(),
-        title,
-        type: habitType.value,
-        count: 0
-    });
-
-    habitInput.value = "";
-    saveState();
-    renderHabits();
-});
-
-habitList.addEventListener("click", (e) => {
-    const btn = e.target.closest("button[data-action]");
-    if (!btn) return;
-
-    const id = Number(btn.dataset.id);
-    const action = btn.dataset.action;
-    const habit = state.habits.find((h) => h.id === id);
-    if (!habit) return;
-
-    if (action === "mark") {
-        habit.count += 1;
-        state.points += habit.type === "positivo" ? 10 : -5;
-    } else if (action === "delete") {
-        state.habits = state.habits.filter((h) => h.id !== id);
+        return `<svg viewBox="0 0 64 64" width="44" height="44" xmlns="http://www.w3.org/2000/svg">${shapes[type] || shapes.pawn}${pedestal}</svg>`;
     }
 
-    saveState();
-    renderHabits();
-});
+    function themeIconSvg(theme) {
+        if (theme === 'light') {
+            return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+        }
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+    }
 
-searchInput.addEventListener("input", (e) => {
-    searchQuery = e.target.value;
-    renderHabits();
-});
+    function sidePawnIconSvg(side) {
+        const isWhite = side === 'w';
+        const fill = isWhite ? '#ffffff' : '#111827';
+        const stroke = isWhite ? '#0f172a' : '#f8fafc';
+        return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="6.8" r="3.4" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/><path d="M8.2 17.5 L9.8 11.2 H14.2 L15.8 17.5 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8"/><rect x="6.5" y="18.2" width="11" height="2.4" rx="1.1" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`;
+    }
 
-filterButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-        filterButtons.forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        currentFilter = btn.dataset.filter;
+    function checkSvg() {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+    }
+
+    let audioCtx = null;
+    function playTone(freq, durationMs, type, gainVal) {
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            if (!audioCtx) audioCtx = new Ctx();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type || 'sine';
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+            const g = gainVal || 0.06;
+            gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(g, audioCtx.currentTime + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + durationMs / 1000);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + durationMs / 1000 + 0.02);
+        } catch (_) { }
+    }
+
+    function soundHabitDone() {
+        playTone(587.33, 120, 'triangle', 0.07);
+        setTimeout(() => playTone(880, 160, 'triangle', 0.07), 90);
+    }
+
+    function soundMove(captured) {
+        if (captured) {
+            playTone(260, 140, 'sawtooth', 0.06);
+            setTimeout(() => playTone(190, 150, 'sawtooth', 0.05), 70);
+        } else {
+            playTone(440, 85, 'sine', 0.05);
+        }
+    }
+
+    function soundTick() {
+        playTone(960, 55, 'sine', 0.045);
+    }
+
+    function createInitialBoard() {
+        const backRank = ['rook', 'knight', 'bishop', 'queen', 'king', 'bishop', 'knight', 'rook'];
+        const board = Array.from({ length: 8 }, () => Array(8).fill(null));
+
+        for (let c = 0; c < 8; c++) {
+            board[0][c] = { color: 'b', type: backRank[c] };
+            board[1][c] = { color: 'b', type: 'pawn' };
+            board[6][c] = { color: 'w', type: 'pawn' };
+            board[7][c] = { color: 'w', type: backRank[c] };
+        }
+        return board;
+    }
+
+    function todayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    }
+
+    function dayNumberFromKey(key) {
+        if (!key) return null;
+        const parts = key.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+        return Math.floor(Date.UTC(parts[0], parts[1] - 1, parts[2]) / 86400000);
+    }
+
+    function defaultState() {
+        return {
+            nickname: 'Jugador',
+            avatar: 'king',
+            theme: 'dark',
+            playerSide: 'w',
+            playSeconds: 0,
+            streak: 0,
+            lastActiveDay: '',
+            streakLost: false,
+            turnsPlayed: 0,
+            board: createInitialBoard(),
+            lastMove: null,
+            habits: [
+                { id: 1, title: 'Hacer ejercicio', category: 'Ejercicio', lastDoneDay: '' },
+                { id: 2, title: 'Beber agua', category: 'Salud', lastDoneDay: '' },
+                { id: 3, title: 'Leer 10 páginas', category: 'Leer', lastDoneDay: '' },
+                { id: 4, title: 'Dormir a tiempo', category: 'Dormir', lastDoneDay: '' },
+            ],
+        };
+    }
+
+    function syncDailyStreak(st) {
+        const todayNum = dayNumberFromKey(todayKey());
+        const lastNum = dayNumberFromKey(st.lastActiveDay);
+        if (lastNum !== null && todayNum !== null) {
+            const diff = todayNum - lastNum;
+            if (diff > 1) {
+                st.streak = 0;
+                st.streakLost = true;
+            }
+        }
+    }
+
+    function loadState() {
+        try {
+            const raw = window.localStorage && window.localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                const parsed = JSON.parse(raw);
+                if (parsed && Array.isArray(parsed.board) && Array.isArray(parsed.habits)) {
+                    const merged = Object.assign(defaultState(), parsed);
+                    syncDailyStreak(merged);
+                    return merged;
+                }
+            }
+        } catch (_) { }
+        return defaultState();
+    }
+
+    let state = loadState();
+    let selectedSquare = null;
+    let legalMoves = [];
+    let draftAvatar = state.avatar;
+
+    let clockActive = false;
+    let opponentThinking = false;
+    let clockIntervalId = null;
+    let opponentTimeoutId = null;
+
+    function saveState() {
+        try {
+            if (window.localStorage) {
+                window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            }
+        } catch (_) { }
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toast._t);
+        toast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function spawnPlusTenBesideHabit(habitId) {
+        const item = document.querySelector(`.habit-item[data-habit-row="${habitId}"]`);
+        if (!item) return;
+
+        const badge = document.createElement('span');
+        badge.className = 'plus-ten-float';
+        badge.textContent = '+10 segundos';
+        item.appendChild(badge);
+
+        setTimeout(() => {
+            badge.remove();
+        }, 1650);
+    }
+
+    function formatPlayTime(sec) {
+        const safe = Math.max(0, Number(sec) || 0);
+        const mins = Math.floor(safe / 60);
+        const rem = safe % 60;
+        return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function stopClockInterval() {
+        if (clockIntervalId) {
+            clearInterval(clockIntervalId);
+            clockIntervalId = null;
+        }
+    }
+
+    function startClockInterval() {
+        stopClockInterval();
+        if (!clockActive || opponentThinking || state.playSeconds <= 0) return;
+
+        clockIntervalId = setInterval(() => {
+            if (!clockActive || opponentThinking) return;
+            state.playSeconds -= 1;
+            if (state.playSeconds > 0 && state.playSeconds <= 3) {
+                soundTick();
+            }
+            if (state.playSeconds <= 0) {
+                state.playSeconds = 0;
+                clockActive = false;
+                stopClockInterval();
+                showToast('Se acabó tu tiempo de jugada. Completa un hábito para sumar +10 segundos.');
+            }
+            saveState();
+            renderClockUI();
+            renderBoard();
+        }, 1000);
+    }
+
+    function clearOpponentAnalysis() {
+        if (opponentTimeoutId) {
+            clearTimeout(opponentTimeoutId);
+            opponentTimeoutId = null;
+        }
+        opponentThinking = false;
+    }
+
+    function inBounds(r, c) {
+        return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+
+    function isSquareAttackedBy(board, targetR, targetC, attackerColor) {
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const p = board[r][c];
+                if (!p || p.color !== attackerColor) continue;
+                const ms = getLegalMovesFor(board, r, c);
+                if (ms.some((m) => m.r === targetR && m.c === targetC)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function findKingSquare(board, color) {
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const p = board[r][c];
+                if (p && p.color === color && p.type === 'king') {
+                    return { r, c };
+                }
+            }
+        }
+        return null;
+    }
+
+    function getLegalMovesFor(board, r, c) {
+        const piece = board[r][c];
+        if (!piece) return [];
+
+        const moves = [];
+        const dir = piece.color === 'w' ? -1 : 1;
+
+        const addSlide = (dr, dc) => {
+            let nr = r + dr;
+            let nc = c + dc;
+            while (inBounds(nr, nc)) {
+                const target = board[nr][nc];
+                if (!target) {
+                    moves.push({ r: nr, c: nc, capture: false });
+                } else {
+                    if (target.color !== piece.color) {
+                        moves.push({ r: nr, c: nc, capture: true });
+                    }
+                    break;
+                }
+                nr += dr;
+                nc += dc;
+            }
+        };
+
+        if (piece.type === 'pawn') {
+            const oneR = r + dir;
+            if (inBounds(oneR, c) && !board[oneR][c]) {
+                moves.push({ r: oneR, c, capture: false });
+                const startRow = piece.color === 'w' ? 6 : 1;
+                const twoR = r + dir * 2;
+                if (r === startRow && inBounds(twoR, c) && !board[twoR][c]) {
+                    moves.push({ r: twoR, c, capture: false });
+                }
+            }
+            [-1, 1].forEach((dc) => {
+                const nc = c + dc;
+                if (inBounds(oneR, nc) && board[oneR][nc] && board[oneR][nc].color !== piece.color) {
+                    moves.push({ r: oneR, c: nc, capture: true });
+                }
+            });
+        } else if (piece.type === 'rook') {
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => addSlide(dr, dc));
+        } else if (piece.type === 'bishop') {
+            [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => addSlide(dr, dc));
+        } else if (piece.type === 'queen') {
+            [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => addSlide(dr, dc));
+        } else if (piece.type === 'knight') {
+            [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]].forEach(([dr, dc]) => {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (inBounds(nr, nc)) {
+                    const target = board[nr][nc];
+                    if (!target || target.color !== piece.color) {
+                        moves.push({ r: nr, c: nc, capture: Boolean(target) });
+                    }
+                }
+            });
+        } else if (piece.type === 'king') {
+            [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]].forEach(([dr, dc]) => {
+                const nr = r + dr;
+                const nc = c + dc;
+                if (inBounds(nr, nc)) {
+                    const target = board[nr][nc];
+                    if (!target || target.color !== piece.color) {
+                        moves.push({ r: nr, c: nc, capture: Boolean(target) });
+                    }
+                }
+            });
+        }
+
+        return moves;
+    }
+
+    function makeOpponentMove() {
+        const oppColor = state.playerSide === 'w' ? 'b' : 'w';
+        const candidates = [];
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const p = state.board[r][c];
+                if (p && p.color === oppColor) {
+                    const ms = getLegalMovesFor(state.board, r, c);
+                    ms.forEach((m) => candidates.push({ fromR: r, fromC: c, toR: m.r, toC: m.c, capture: m.capture }));
+                }
+            }
+        }
+        if (!candidates.length) return;
+        candidates.sort((a, b) => Number(b.capture) - Number(a.capture));
+        const pool = candidates.filter((m) => m.capture === candidates[0].capture);
+        const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+        const moving = state.board[chosen.fromR][chosen.fromC];
+        const promoRow = oppColor === 'w' ? 0 : 7;
+        let promoted = false;
+        if (moving.type === 'pawn' && chosen.toR === promoRow) {
+            moving.type = 'queen';
+            promoted = true;
+        }
+        state.board[chosen.toR][chosen.toC] = moving;
+        state.board[chosen.fromR][chosen.fromC] = null;
+        state.lastMove = {
+            fromR: chosen.fromR,
+            fromC: chosen.fromC,
+            toR: chosen.toR,
+            toC: chosen.toC,
+        };
+
+        soundMove(chosen.capture);
+
+        const playerKing = findKingSquare(state.board, state.playerSide);
+        const inCheck = playerKing && isSquareAttackedBy(state.board, playerKing.r, playerKing.c, oppColor);
+
+        if (inCheck) {
+            showToast('¡Jaque a tu rey! Prepárate para responder.');
+        } else if (promoted) {
+            showToast('El oponente coronó un peón en Dama.');
+        } else if (chosen.capture) {
+            showToast('El oponente capturó una pieza.');
+        }
+    }
+
+    function scheduleOpponentTurn() {
+        clearOpponentAnalysis();
+        opponentThinking = true;
+        stopClockInterval();
+        renderClockUI();
+        renderBoard();
+
+        opponentTimeoutId = setTimeout(() => {
+            makeOpponentMove();
+            opponentThinking = false;
+            saveState();
+            render();
+            if (clockActive && state.playSeconds > 0) {
+                startClockInterval();
+            }
+        }, 2200);
+    }
+
+    function canPlayerMovePiece() {
+        return !opponentThinking && clockActive && state.playSeconds > 0;
+    }
+
+    function handleSquareClick(r, c) {
+        if (opponentThinking) {
+            showToast('El oponente está analizando su movimiento...');
+            return;
+        }
+
+        if (state.playSeconds <= 0) {
+            showToast('Completa un hábito para ganar +10 segundos de jugada.');
+            return;
+        }
+
+        if (!clockActive) {
+            showToast('Pulsa Jugar para activar tu tiempo de jugada.');
+            return;
+        }
+
+        const match = legalMoves.find((m) => m.r === r && m.c === c);
+        if (selectedSquare && match) {
+            const fromR = selectedSquare.r;
+            const fromC = selectedSquare.c;
+            const piece = state.board[fromR][fromC];
+            const promoRow = state.playerSide === 'w' ? 0 : 7;
+            let promoted = false;
+            if (piece.type === 'pawn' && r === promoRow) {
+                piece.type = 'queen';
+                promoted = true;
+            }
+            state.board[r][c] = piece;
+            state.board[fromR][fromC] = null;
+
+            state.lastMove = { fromR, fromC, toR: r, toC: c };
+            state.turnsPlayed += 1;
+            selectedSquare = null;
+            legalMoves = [];
+
+            soundMove(match.capture);
+
+            const oppColor = state.playerSide === 'w' ? 'b' : 'w';
+            const oppKing = findKingSquare(state.board, oppColor);
+            const gaveCheck = oppKing && isSquareAttackedBy(state.board, oppKing.r, oppKing.c, state.playerSide);
+
+            saveState();
+            render();
+
+            if (gaveCheck) {
+                showToast('¡Jaque! El oponente analiza su defensa...');
+            } else if (promoted) {
+                showToast('¡Coronaste a Dama! El oponente analiza...');
+            } else if (match.capture) {
+                showToast('¡Pieza capturada! El oponente analiza...');
+            }
+
+            scheduleOpponentTurn();
+            return;
+        }
+
+        const clickedPiece = state.board[r][c];
+        if (clickedPiece && clickedPiece.color === state.playerSide && canPlayerMovePiece()) {
+            selectedSquare = { r, c };
+            legalMoves = getLegalMovesFor(state.board, r, c);
+            renderBoard();
+        } else {
+            selectedSquare = null;
+            legalMoves = [];
+            renderBoard();
+        }
+    }
+
+    function applyThemeAndIcons() {
+        const theme = state.theme === 'light' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('themeToggleBtn').innerHTML = themeIconSvg(theme);
+    }
+
+    function renderHeaderProfile() {
+        const info = AVATAR_PIECES.find((p) => p.id === state.avatar) || AVATAR_PIECES[0];
+        const cleanName = (state.nickname || 'Jugador').trim() || 'Jugador';
+        const side = state.playerSide === 'b' ? 'b' : 'w';
+
+        document.getElementById('currentAvatarSvg').innerHTML = pieceSvg(info.id, side);
+        document.getElementById('playerTitle').textContent = cleanName;
+        document.getElementById('sideToggleBtn').innerHTML = sidePawnIconSvg(side);
+    }
+
+    function openProfileModal() {
+        draftAvatar = state.avatar;
+        document.getElementById('nicknameInput').value = state.nickname || '';
+        renderModalAvatars();
+        document.getElementById('profileModal').hidden = false;
+        document.getElementById('nicknameInput').focus();
+    }
+
+    function closeProfileModal() {
+        document.getElementById('profileModal').hidden = true;
+    }
+
+    function renderModalAvatars() {
+        const side = state.playerSide === 'b' ? 'b' : 'w';
+        document.getElementById('modalAvatarGrid').innerHTML = AVATAR_PIECES.map((p) => {
+            const cls = p.id === draftAvatar ? 'avatar-option-btn selected' : 'avatar-option-btn';
+            return `
+        <button type="button" class="${cls}" data-pick-avatar="${p.id}">
+          ${pieceSvg(p.id, side)}
+          <span>${p.label}</span>
+        </button>
+      `;
+        }).join('');
+    }
+
+    function renderClockUI() {
+        const formatted = formatPlayTime(state.playSeconds);
+        const clockEl = document.getElementById('gameClockDisplay');
+        clockEl.textContent = formatted;
+        clockEl.className = state.playSeconds > 0 && state.playSeconds <= 3 ? 'clock-time urgent' : 'clock-time';
+        document.getElementById('timeStatDisplay').textContent = formatted;
+
+        const badge = document.getElementById('clockPhaseBadge');
+        const playBtn = document.getElementById('playClockBtn');
+
+        if (opponentThinking) {
+            badge.textContent = 'Oponente analizando...';
+            badge.className = 'clock-phase thinking';
+        } else if (clockActive && state.playSeconds > 0) {
+            badge.textContent = 'Tu turno · Corriendo';
+            badge.className = 'clock-phase active';
+        } else {
+            badge.textContent = 'En pausa';
+            badge.className = 'clock-phase';
+        }
+
+        playBtn.disabled = state.playSeconds <= 0 || opponentThinking;
+        playBtn.textContent = clockActive ? 'Jugando' : 'Jugar';
+    }
+
+    function renderBoard() {
+        const boardEl = document.getElementById('chessBoard');
+        const html = [];
+
+        const wKing = findKingSquare(state.board, 'w');
+        const bKing = findKingSquare(state.board, 'b');
+        const wInCheck = wKing && isSquareAttackedBy(state.board, wKing.r, wKing.c, 'b');
+        const bInCheck = bKing && isSquareAttackedBy(state.board, bKing.r, bKing.c, 'w');
+
+        for (let r = 0; r < 8; r++) {
+            for (let c = 0; c < 8; c++) {
+                const isLight = (r + c) % 2 === 0;
+                const isSel = selectedSquare && selectedSquare.r === r && selectedSquare.c === c;
+                const moveObj = legalMoves.find((m) => m.r === r && m.c === c);
+                const isLast =
+                    state.lastMove &&
+                    ((state.lastMove.fromR === r && state.lastMove.fromC === c) ||
+                        (state.lastMove.toR === r && state.lastMove.toC === c));
+                const isKingCheck =
+                    (wInCheck && wKing.r === r && wKing.c === c) ||
+                    (bInCheck && bKing.r === r && bKing.c === c);
+
+                let cls = `square ${isLight ? 'light' : 'dark'}`;
+                if (isLast) cls += ' last-move';
+                if (isKingCheck) cls += ' in-check';
+                if (isSel) cls += ' selected';
+                if (moveObj) cls += moveObj.capture ? ' legal capture' : ' legal';
+
+                const piece = state.board[r][c];
+                const svg = piece ? pieceSvg(piece.type, piece.color) : '';
+
+                html.push(`<button type="button" class="${cls}" data-r="${r}" data-c="${c}">${svg}</button>`);
+            }
+        }
+
+        boardEl.innerHTML = html.join('');
+        document.getElementById('turnStatus').textContent = `Tiempo disponible: ${formatPlayTime(state.playSeconds)}`;
+
+        const sideLabel = state.playerSide === 'b' ? 'negras' : 'blancas';
+        if (opponentThinking) {
+            document.getElementById('boardHint').textContent = 'El oponente está analizando su movimiento...';
+        } else if (state.playSeconds <= 0) {
+            document.getElementById('boardHint').textContent = 'Completa un hábito para sumar +10 segundos de jugada.';
+        } else if (!clockActive) {
+            document.getElementById('boardHint').textContent = 'Pulsa Jugar para iniciar el temporizador en tu turno.';
+        } else if (wInCheck || bInCheck) {
+            document.getElementById('boardHint').textContent = '¡Jaque en el tablero! Elige una pieza y toca una casilla marcada.';
+        } else {
+            document.getElementById('boardHint').textContent = `Elige una pieza ${sideLabel} y toca una casilla marcada.`;
+        }
+    }
+
+    function renderHabits() {
+        const today = todayKey();
+        const doneCount = state.habits.filter((h) => h.lastDoneDay === today).length;
+        document.getElementById('doneTodayBadge').textContent = `${doneCount}/${state.habits.length} hoy`;
+
+        document.getElementById('habitList').innerHTML = state.habits.map((h) => {
+            const done = h.lastDoneDay === today;
+            const cat = h.category || 'Otro';
+            return `
+        <div class="habit-item ${done ? 'completed' : ''}" data-habit-row="${h.id}">
+          <div class="habit-left">
+            <button
+              type="button"
+              class="habit-check-btn"
+              data-complete-id="${h.id}"
+              ${done ? 'disabled aria-label="Completado"' : 'aria-label="Completar hábito"'}
+            >
+              ${done ? checkSvg() : ''}
+            </button>
+            <div>
+              <div class="habit-title">${escapeHtml(h.title)}</div>
+              <div class="habit-sub">${escapeHtml(cat)} · +10 seg</div>
+            </div>
+          </div>
+          <button type="button" class="habit-remove-link" data-delete-id="${h.id}">
+            Quitar
+          </button>
+        </div>
+      `;
+        }).join('');
+    }
+
+    function renderBanner() {
+        const banner = document.getElementById('streakBanner');
+        const statusText = document.getElementById('streakStatusText');
+        if (state.streakLost) {
+            banner.className = 'streak-banner lost';
+            statusText.textContent = 'Pasó un día sin completar hábitos: tu racha se reinició a 0.';
+        } else {
+            banner.className = 'streak-banner';
+            statusText.textContent =
+                state.streak > 0
+                    ? `Racha actual: ${state.streak} día(s). Si pasa un día sin completar hábitos, se reinicia a 0.`
+                    : 'Completa un hábito para iniciar tu racha y ganar +10 segundos de jugada.';
+        }
+
+        document.getElementById('streakCount').textContent = `${state.streak} días`;
+        document.getElementById('turnsPlayed').textContent = state.turnsPlayed;
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;')
+            .replaceAll('"', '&quot;');
+    }
+
+    function render() {
+        applyThemeAndIcons();
+        renderHeaderProfile();
+        renderClockUI();
+        renderBoard();
+        renderHabits();
+        renderBanner();
+    }
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'light' ? 'dark' : 'light';
+        saveState();
+        applyThemeAndIcons();
+    });
+
+    document.getElementById('sideToggleBtn').addEventListener('click', () => {
+        clearOpponentAnalysis();
+        selectedSquare = null;
+        legalMoves = [];
+        state.lastMove = null;
+        state.playerSide = state.playerSide === 'w' ? 'b' : 'w';
+        saveState();
+        render();
+        showToast(state.playerSide === 'b' ? 'Ahora juegas con negras.' : 'Ahora juegas con blancas.');
+        if (state.playerSide === 'b') {
+            scheduleOpponentTurn();
+        }
+    });
+
+    document.getElementById('playClockBtn').addEventListener('click', () => {
+        if (state.playSeconds <= 0) {
+            showToast('Completa un hábito para sumar +10 segundos.');
+            return;
+        }
+        clockActive = true;
+        renderClockUI();
+        renderBoard();
+        startClockInterval();
+    });
+
+    document.getElementById('avatarCornerBtn').addEventListener('click', openProfileModal);
+    document.getElementById('closeProfileModalBtn').addEventListener('click', closeProfileModal);
+    document.getElementById('cancelProfileBtn').addEventListener('click', closeProfileModal);
+
+    document.getElementById('modalAvatarGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pick-avatar]');
+        if (!btn) return;
+        draftAvatar = btn.dataset.pickAvatar;
+        renderModalAvatars();
+    });
+
+    document.getElementById('acceptProfileBtn').addEventListener('click', () => {
+        const nick = document.getElementById('nicknameInput').value.trim();
+        state.nickname = nick || 'Jugador';
+        state.avatar = draftAvatar;
+        saveState();
+        renderHeaderProfile();
+        closeProfileModal();
+    });
+
+    document.getElementById('chessBoard').addEventListener('click', (e) => {
+        const sq = e.target.closest('button[data-r]');
+        if (!sq) return;
+        handleSquareClick(Number(sq.dataset.r), Number(sq.dataset.c));
+    });
+
+    document.getElementById('habitForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('habitInput');
+        const select = document.getElementById('habitCategorySelect');
+        const title = input.value.trim();
+        if (!title) return;
+        state.habits.push({
+            id: Date.now(),
+            title,
+            category: select.value || 'Otro',
+            lastDoneDay: '',
+        });
+        input.value = '';
+        saveState();
         renderHabits();
     });
-});
 
-tabButtons.forEach((tab) => {
-    tab.addEventListener("click", () => {
-        const targetView = tab.dataset.view;
-        tabButtons.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
+    document.getElementById('habitList').addEventListener('click', (e) => {
+        const completeBtn = e.target.closest('button[data-complete-id]');
+        if (completeBtn) {
+            const id = Number(completeBtn.dataset.completeId);
+            const habit = state.habits.find((h) => h.id === id);
+            if (!habit) return;
+            const today = todayKey();
+            if (habit.lastDoneDay === today) return;
 
-        views.forEach((v) => {
-            v.classList.toggle("active", v.id === `view-${targetView}`);
-        });
+            const todayNum = dayNumberFromKey(today);
+            const lastNum = dayNumberFromKey(state.lastActiveDay);
+
+            habit.lastDoneDay = today;
+            state.playSeconds += 10;
+            state.streakLost = false;
+
+            if (lastNum === null) {
+                state.streak = 1;
+            } else if (todayNum - lastNum === 1) {
+                state.streak += 1;
+            } else if (todayNum - lastNum > 1) {
+                state.streak = 1;
+            }
+            state.lastActiveDay = today;
+
+            soundHabitDone();
+            saveState();
+            render();
+            spawnPlusTenBesideHabit(id);
+            return;
+        }
+
+        const deleteBtn = e.target.closest('button[data-delete-id]');
+        if (deleteBtn) {
+            const id = Number(deleteBtn.dataset.deleteId);
+            state.habits = state.habits.filter((h) => h.id !== id);
+            saveState();
+            renderHabits();
+        }
     });
-});
 
-btnDemo.addEventListener("click", () => {
-    state = {
-        points: 20,
-        habits: [
-            { id: 101, title: "Leer 15 páginas", type: "positivo", count: 2 },
-            { id: 102, title: "Caminar 25 minutos", type: "positivo", count: 1 },
-            { id: 103, title: "Pedir comida rápida entre semana", type: "evitar", count: 1 }
-        ]
-    };
-    saveState();
-    renderHabits();
-});
+    document.getElementById('resetBoardBtn').addEventListener('click', () => {
+        clearOpponentAnalysis();
+        clockActive = false;
+        stopClockInterval();
+        state.board = createInitialBoard();
+        state.lastMove = null;
+        selectedSquare = null;
+        legalMoves = [];
+        saveState();
+        render();
+        if (state.playerSide === 'b') {
+            scheduleOpponentTurn();
+        }
+    });
 
-btnReset.addEventListener("click", () => {
-    state = { points: 0, habits: [] };
-    saveState();
-    renderHabits();
-});
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+        clearOpponentAnalysis();
+        clockActive = false;
+        stopClockInterval();
+        closeProfileModal();
+        try {
+            if (window.localStorage) window.localStorage.removeItem(STORAGE_KEY);
+        } catch (_) { }
+        state = defaultState();
+        draftAvatar = state.avatar;
+        selectedSquare = null;
+        legalMoves = [];
+        saveState();
+        render();
+    });
 
-renderHabits();
+    render();
+})();

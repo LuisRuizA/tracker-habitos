@@ -1,92 +1,138 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseHábito — Tu ritmo diario</title>
-  <link rel="stylesheet" href="./styles.css" />
+  <title>Hack Hábitos · Tablero de Ajedrez</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand-logo" aria-hidden="true">◈</span>
-      <div>
-        <h1 class="brand-name">PulseHábito</h1>
-        <p class="brand-tag">Constancia sin enredos</p>
-      </div>
-    </div>
+  <main class="shell">
+    <header class="top-bar">
+      <div class="avatar-picker-block">
+        <button type="button" id="avatarCornerBtn" class="avatar-medallion-btn" title="Cambiar avatar y nombre o apodo"
+          aria-label="Abrir ventana para cambiar avatar y nombre o apodo">
+          <span id="currentAvatarSvg" class="avatar-medallion" aria-hidden="true"></span>
+        </button>
 
-    <nav class="nav-tabs" aria-label="Vistas principales">
-      <button type="button" class="tab-btn active" data-view="habitos">1. Hábitos</button>
-      <button type="button" class="tab-btn" data-view="progreso">2. Progreso</button>
-      <button type="button" class="tab-btn" data-view="ajustes">3. Ajustes</button>
-    </nav>
-  </header>
-
-  <main class="container">
-    <!-- Pantalla 1 de 3: Hábitos -->
-    <section id="view-habitos" class="view active" aria-label="Pantalla de hábitos">
-      <form id="habit-form" class="habit-form">
-        <input id="habit-input" type="text" placeholder="Nuevo hábito (ej. Tomar 2L de agua, Estirar 10 min)..."
-          required />
-        <select id="habit-type" aria-label="Tipo de hábito">
-          <option value="positivo">Sumar (+)</option>
-          <option value="evitar">Evitar (-)</option>
-        </select>
-        <button type="submit" class="btn-primary">Añadir</button>
-      </form>
-
-      <div class="toolbar">
-        <input id="search-input" type="search" placeholder="Buscar hábito..." />
-        <div class="filter-group">
-          <button type="button" class="filter-btn active" data-filter="todos">Todos</button>
-          <button type="button" class="filter-btn" data-filter="positivo">Sumar</button>
-          <button type="button" class="filter-btn" data-filter="evitar">Evitar</button>
+        <div>
+          <div class="eyebrow-row">
+            <span class="eyebrow">HACK HÁBITOS</span>
+            <div class="mini-header-toggles">
+              <button type="button" id="themeToggleBtn" class="mini-icon-btn"
+                title="Cambiar entre modo oscuro y modo claro"
+                aria-label="Cambiar entre modo oscuro y modo claro"></button>
+              <button type="button" id="sideToggleBtn" class="mini-icon-btn"
+                title="Cambiar entre piezas blancas y negras"
+                aria-label="Cambiar entre piezas blancas y negras"></button>
+            </div>
+          </div>
+          <h1 id="playerTitle">Jugador</h1>
+          <p class="sub-hint">Toca tu avatar para elegir figura o cambiar tu apodo.</p>
         </div>
       </div>
 
-      <ul id="habit-list" class="habit-list"></ul>
+      <div class="stats-strip">
+        <div class="stat-box">
+          <span>Tiempo</span>
+          <strong id="timeStatDisplay">00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span>Racha</span>
+          <strong id="streakCount">0 días</strong>
+        </div>
+        <div class="stat-box">
+          <span>Jugadas</span>
+          <strong id="turnsPlayed">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section id="streakBanner" class="streak-banner">
+      <span id="streakStatusText">Completa un hábito para ganar +10 segundos de jugada y mantener tu racha.</span>
     </section>
 
-    <!-- Pantalla 2 de 3: Progreso -->
-    <section id="view-progreso" class="view" aria-label="Pantalla de progreso">
-      <h2>Tu resumen del día</h2>
-      <div class="stats-grid">
-        <article class="stat-card">
-          <span class="stat-label">Hábitos registrados</span>
-          <strong id="stat-total" class="stat-value">0</strong>
-        </article>
-        <article class="stat-card">
-          <span class="stat-label">Marcados hoy</span>
-          <strong id="stat-done" class="stat-value">0</strong>
-        </article>
-        <article class="stat-card">
-          <span class="stat-label">Puntos acumulados</span>
-          <strong id="stat-points" class="stat-value">0</strong>
-        </article>
-      </div>
-      <p class="hint">Cada vez que marcas un hábito de "Sumar" ganas +10 pts; si caes en uno de "Evitar", restas -5 pts.
-      </p>
-    </section>
+    <div class="workspace">
+      <section class="board-panel">
+        <div class="panel-head">
+          <h2>Tablero de Ajedrez</h2>
+          <span id="boardHint" class="hint-text">Gana +10 seg por hábito y pulsa Jugar para activar tu tiempo.</span>
+        </div>
 
-    <!-- Pantalla 3 de 3: Ajustes -->
-    <section id="view-ajustes" class="view" aria-label="Pantalla de ajustes">
-      <h2>Ajustes y datos</h2>
-      <p class="hint">Tus hábitos se guardan automáticamente en este navegador mediante <code>localStorage</code>.</p>
-      <div class="settings-actions">
-        <button type="button" id="btn-demo" class="btn-secondary">Cargar hábitos de ejemplo</button>
-        <button type="button" id="btn-reset" class="btn-danger">Borrar todos los hábitos</button>
-      </div>
-    </section>
+        <div class="game-clock-bar">
+          <div class="clock-info">
+            <span class="clock-label">Tiempo de jugada</span>
+            <strong id="gameClockDisplay" class="clock-time">00:00</strong>
+            <span id="clockPhaseBadge" class="clock-phase">En pausa</span>
+          </div>
+          <button type="button" id="playClockBtn" class="btn-primary">Jugar</button>
+        </div>
+
+        <div id="chessBoard" class="chess-board" role="grid" aria-label="Tablero de ajedrez de 8 por 8"></div>
+
+        <div class="board-footer">
+          <span id="turnStatus">Tiempo disponible: 00:00</span>
+          <div class="footer-actions">
+            <button type="button" id="resetBoardBtn" class="btn-ghost">Reiniciar Tablero</button>
+            <button type="button" id="resetAllBtn" class="btn-ghost">Reiniciar Todo</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="habits-panel">
+        <div class="panel-head">
+          <h2>Hábitos Diarios</h2>
+          <span id="doneTodayBadge" class="badge">0/0 hoy</span>
+        </div>
+
+        <form id="habitForm" class="habit-form" autocomplete="off">
+          <input id="habitInput" type="text" maxlength="70" placeholder="Nuevo hábito..." required />
+          <select id="habitCategorySelect" class="category-select" aria-label="Categoría del hábito">
+            <option value="Ejercicio">Ejercicio</option>
+            <option value="Salud">Salud</option>
+            <option value="Dormir">Dormir</option>
+            <option value="Leer">Leer</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Otro">Otro</option>
+          </select>
+          <button type="submit" class="btn-add">Añadir</button>
+        </form>
+
+        <div id="habitList" class="habit-list"></div>
+      </aside>
+    </div>
   </main>
 
-  <footer class="footer">
-    <p>PulseHábito • Proyecto de práctica HTML, CSS y JS</p>
-  </footer>
+  <div id="profileModal" class="modal-backdrop" hidden aria-modal="true" role="dialog"
+    aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="profileModalTitle">Personalizar Perfil</h2>
+        <button type="button" id="closeProfileModalBtn" class="btn-ghost btn-sm"
+          aria-label="Cerrar ventana">Cerrar</button>
+      </div>
 
-  <script src="./main.js" defer></script>
+      <div class="modal-field">
+        <label for="nicknameInput">Nombre o apodo</label>
+        <input id="nicknameInput" type="text" maxlength="32" placeholder="Escribe tu nombre o apodo..." />
+      </div>
+
+      <div class="modal-field">
+        <span>Elige la figura del avatar</span>
+        <div id="modalAvatarGrid" class="modal-avatar-grid"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelProfileBtn" class="btn-ghost">Cancelar</button>
+        <button type="button" id="acceptProfileBtn" class="btn-primary">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="main.js" defer></script>
 </body>
 
 </html>
