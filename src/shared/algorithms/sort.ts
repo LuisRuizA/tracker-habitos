@@ -51,3 +51,39 @@ export function quickSort<T>(items: readonly T[], compare: Compare<T>): T[] {
 
   return [...quickSort(left, compare), ...middle, ...quickSort(right, compare)];
 }
+
+export type SortDirection = 'asc' | 'desc';
+
+export interface SortCriterion<T> {
+  getValue: (item: T) => string | number;
+  direction?: SortDirection;
+}
+
+export function createMultiCriteriaComparator<T>(
+  criteria: readonly SortCriterion<T>[]
+): Compare<T> {
+  return (a, b) => {
+    for (const criterion of criteria) {
+      const valA = criterion.getValue(a);
+      const valB = criterion.getValue(b);
+      const cmp =
+        typeof valA === 'number' && typeof valB === 'number'
+          ? valA - valB
+          : String(valA).localeCompare(String(valB));
+
+      if (cmp !== 0) {
+        return criterion.direction === 'desc' ? -cmp : cmp;
+      }
+    }
+    return 0;
+  };
+}
+
+export function sortByCriteria<T>(
+  items: readonly T[],
+  criteria: readonly SortCriterion<T>[],
+  algorithm: (items: readonly T[], compare: Compare<T>) => T[] = mergeSort
+): T[] {
+  const comparator = createMultiCriteriaComparator(criteria);
+  return algorithm(items, comparator);
+}

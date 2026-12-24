@@ -5,6 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Hack Hábitos · Tablero de Ajedrez</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="styles.css" />
 </head>
 
@@ -100,7 +101,29 @@
           <button type="submit" class="btn-add">Añadir</button>
         </form>
 
+        <div class="search-row">
+          <input id="habitSearchInput" type="search" placeholder="Buscar hábito..." aria-label="Buscar hábito" />
+        </div>
+
+        <div id="sortControls" class="sort-controls" aria-label="Ordenar hábitos">
+          <select id="sortCriteria1" aria-label="Ordenar por">
+            <option value="order">Orden original</option>
+            <option value="name">Nombre</option>
+            <option value="category">Categoría</option>
+            <option value="done">Completado</option>
+          </select>
+          <select id="sortDir1" aria-label="Dirección">
+            <option value="asc">Asc</option>
+            <option value="desc">Desc</option>
+          </select>
+        </div>
+
         <div id="habitList" class="habit-list"></div>
+
+        <details class="sql-report-box">
+          <summary>Reporte SQL (H10.4 · JOIN + GROUP BY)</summary>
+          <div id="sqlReportContainer" class="sql-report-content"></div>
+        </details>
       </aside>
     </div>
   </main>

@@ -635,12 +635,92 @@
         }
     }
 
+    function compareHabitField(a, b, field, today) {
+        if (field === 'order') {
+            return Number(a.id || 0) - Number(b.id || 0);
+        }
+        if (field === 'done') {
+            const aDone = a.lastDoneDay === today ? 1 : 0;
+            const bDone = b.lastDoneDay === today ? 1 : 0;
+            return aDone - bDone;
+        }
+        if (field === 'category') {
+            return String(a.category || 'Otro').localeCompare(String(b.category || 'Otro'), 'es');
+        }
+        return String(a.title || '').localeCompare(String(b.title || ''), 'es');
+    }
+
+    function mergeSortHabits(items, compare) {
+        if (items.length <= 1) return items.slice();
+        const mid = Math.floor(items.length / 2);
+        const left = mergeSortHabits(items.slice(0, mid), compare);
+        const right = mergeSortHabits(items.slice(mid), compare);
+        const merged = [];
+        let i = 0;
+        let j = 0;
+
+        while (i < left.length && j < right.length) {
+            if (compare(left[i], right[j]) <= 0) {
+                merged.push(left[i++]);
+            } else {
+                merged.push(right[j++]);
+            }
+        }
+        return merged.concat(left.slice(i), right.slice(j));
+    }
+
+    function getSortedHabits(today) {
+        const field = document.getElementById('sortCriteria1')?.value || 'order';
+        const dir = document.getElementById('sortDir1')?.value || 'asc';
+
+        const comparator = (a, b) => {
+            const cmp = compareHabitField(a, b, field, today);
+            return dir === 'desc' ? -cmp : cmp;
+        };
+
+        return mergeSortHabits(state.habits, comparator);
+    }
+
+    function renderSqlReport(today) {
+        const container = document.getElementById('sqlReportContainer');
+        if (!container) return;
+        const grouped = new Map();
+
+        for (const h of state.habits) {
+            const cat = h.category || 'Otro';
+            const row = grouped.get(cat) || { category: cat, total: 0, done: 0 };
+            row.total += 1;
+            if (h.lastDoneDay === today) row.done += 1;
+            grouped.set(cat, row);
+        }
+
+        const rows = Array.from(grouped.values()).sort((a, b) => a.category.localeCompare(b.category, 'es'));
+        container.innerHTML = `
+      <table class="sql-report-table">
+        <thead><tr><th>Categoría</th><th>Total</th><th>Hoy</th></tr></thead>
+        <tbody>
+          ${rows.map((r) => `<tr><td>${escapeHtml(r.category)}</td><td>${r.total}</td><td>${r.done}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+    }
+
     function renderHabits() {
         const today = todayKey();
         const doneCount = state.habits.filter((h) => h.lastDoneDay === today).length;
         document.getElementById('doneTodayBadge').textContent = `${doneCount}/${state.habits.length} hoy`;
 
-        document.getElementById('habitList').innerHTML = state.habits.map((h) => {
+        const sortedHabits = getSortedHabits(today);
+        const searchQuery = (document.getElementById('habitSearchInput')?.value || '').trim().toLowerCase();
+        const visibleHabits = searchQuery
+            ? sortedHabits.filter((h) => {
+                  const title = String(h.title || '').toLowerCase();
+                  const category = String(h.category || '').toLowerCase();
+                  return title.includes(searchQuery) || category.includes(searchQuery);
+              })
+            : sortedHabits;
+
+        document.getElementById('habitList').innerHTML = visibleHabits.map((h) => {
             const done = h.lastDoneDay === today;
             const cat = h.category || 'Otro';
             return `
@@ -665,6 +745,8 @@
         </div>
       `;
         }).join('');
+
+        renderSqlReport(today);
     }
 
     function renderBanner() {
@@ -775,6 +857,18 @@
         saveState();
         renderHabits();
     });
+
+    ['sortCriteria1', 'sortDir1'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('change', () => renderHabits());
+        }
+    });
+
+    const habitSearchInput = document.getElementById('habitSearchInput');
+    if (habitSearchInput) {
+        habitSearchInput.addEventListener('input', () => renderHabits());
+    }
 
     document.getElementById('habitList').addEventListener('click', (e) => {
         const completeBtn = e.target.closest('button[data-complete-id]');
