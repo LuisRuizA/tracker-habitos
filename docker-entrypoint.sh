@@ -5,7 +5,9 @@ set -e
 # 1. Aplica las migraciones pendientes.
 node db/migrate.ts
 
-# 2. Arranca el servidor. `exec` reemplaza este shell por Node, así Node recibe
-#    directamente las señales SIGTERM/SIGINT de Docker y puede cerrar en orden (Unidad 4).
-#    Sin `exec`, la señal le llega al shell y Node muere sin despedirse.
+# 2. Arranca el servidor compilado desde dist/ (con fallback a src/ si no existe dist/).
+if [ -f "dist/app/server.js" ]; then
+  exec node dist/app/server.js
+fi
+
 exec node src/app/server.ts
