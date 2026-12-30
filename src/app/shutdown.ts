@@ -5,12 +5,14 @@ type ShutdownOptions = {
   server: Server;
   logStream?: WriteStream;
   flushPending?: () => Promise<void> | void;
+  timeoutMs?: number;
 };
 
 export function registerGracefulShutdown({
   server,
   logStream,
   flushPending,
+  timeoutMs = 10_000,
 }: ShutdownOptions) {
   let shuttingDown = false;
 
@@ -20,8 +22,23 @@ export function registerGracefulShutdown({
 
     console.log(`\n[${signal}] Cerrando servidor de forma ordenada...`);
 
-    server.close(async () => {
+    const forceTimer = setTimeout(() => {
+      console.error("[shutdown] Tiempo agotado, forzando salida.");
+      process.exit(1);
+    }, timeoutMs);
+    forceTimer.unref();
+
+    const serverWithClose = server as Server & {
+      closeIdleConnections?: () => void;
+    };
+    serverWithClose.closeIdleConnections?.();
+
+    server.close(async (closeErr) => {
       try {
+        if (closeErr) {
+          console.error("[shutdown] Error al cerrar HTTP:", closeErr);
+        }
+
         if (flushPending) {
           await flushPending();
           console.log("[shutdown] Datos pendientes guardados.");
@@ -34,18 +51,14 @@ export function registerGracefulShutdown({
           console.log("[shutdown] Log cerrado correctamente.");
         }
 
-        process.exit(0);
+        clearTimeout(forceTimer);
+        process.exit(closeErr ? 1 : 0);
       } catch (error) {
+        clearTimeout(forceTimer);
         console.error("[shutdown] Error al cerrar:", error);
         process.exit(1);
       }
     });
-
-    // Seguro por si alguna conexión queda colgada
-    setTimeout(() => {
-      console.error("[shutdown] Tiempo agotado, forzando salida.");
-      process.exit(1);
-    }, 10_000).unref();
   };
 
   process.on("SIGINT", () => {
