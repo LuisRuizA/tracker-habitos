@@ -45,7 +45,8 @@ export function createHabitRouter(db: pg.Pool | pg.Client): Router {
   router.get('/', async (req, res, next) => {
     try {
       const usuarioIdRaw = req.query.usuario_id;
-      const usuarioId = usuarioIdRaw !== undefined ? idParam.parse(usuarioIdRaw) : undefined;
+      const usuarioId =
+        usuarioIdRaw !== undefined ? idParam.parse(usuarioIdRaw) : undefined;
       const habits = await listarHabitos(db, usuarioId);
       res.json(habits);
     } catch (error) {
@@ -56,10 +57,14 @@ export function createHabitRouter(db: pg.Pool | pg.Client): Router {
   router.get('/report', async (req, res, next) => {
     try {
       const usuarioIdRaw = req.query.usuario_id;
-      const usuarioId = usuarioIdRaw !== undefined ? idParam.parse(usuarioIdRaw) : undefined;
+      const usuarioId =
+        usuarioIdRaw !== undefined ? idParam.parse(usuarioIdRaw) : undefined;
       const habits = await listarHabitos(db, usuarioId);
 
-      const grouped = new Map<string, { category: string; total: number; done: number }>();
+      const grouped = new Map<
+        string,
+        { category: string; total: number; done: number }
+      >();
       for (const h of habits) {
         const category = 'General';
         const row = grouped.get(category) ?? { category, total: 0, done: 0 };
