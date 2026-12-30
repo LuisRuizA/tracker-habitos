@@ -1,44 +1,160 @@
-<!doctype html>
-<html lang="es">
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Mi producto · proyecto de Lenguaje de Programación" />
-  <title>Pruevas</title>
+  <title>Hack Hábitos · Tablero de Ajedrez</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 
 <body>
-  <header class="site-header">
-    <h1>Pruevas</h1>
-    <p>Plantilla de ejemplo. Reemplaza esta pantalla por la de tu producto.</p>
-  </header>
+  <main class="shell">
+    <header class="top-bar">
+      <div class="avatar-picker-block">
+        <button type="button" id="avatarCornerBtn" class="avatar-medallion-btn" title="Cambiar avatar y nombre o apodo"
+          aria-label="Abrir ventana para cambiar avatar y nombre o apodo">
+          <span id="currentAvatarSvg" class="avatar-medallion" aria-hidden="true"></span>
+        </button>
 
-  <main>
-    <section aria-labelledby="new-task-title">
-      <h2 id="new-task-title">Nueva tarea</h2>
-      <form id="task-form" novalidate>
-        <label for="task-title">Título</label>
-        <div class="row">
-          <input id="task-title" name="title" type="text" maxlength="120" required autocomplete="off" />
-          <button type="submit">Agregar</button>
+        <div>
+          <div class="eyebrow-row">
+            <span class="eyebrow">HACK HÁBITOS</span>
+            <div class="mini-header-toggles">
+              <button type="button" id="themeToggleBtn" class="mini-icon-btn"
+                title="Cambiar entre modo oscuro y modo claro"
+                aria-label="Cambiar entre modo oscuro y modo claro"></button>
+              <button type="button" id="sideToggleBtn" class="mini-icon-btn"
+                title="Cambiar entre piezas blancas y negras"
+                aria-label="Cambiar entre piezas blancas y negras"></button>
+            </div>
+          </div>
+          <h1 id="playerTitle">Jugador</h1>
+          <p class="sub-hint">Toca tu avatar para elegir figura o cambiar tu apodo.</p>
         </div>
-        <p id="form-error" class="error" role="alert"></p>
-      </form>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-box">
+          <span>Tiempo</span>
+          <strong id="timeStatDisplay">00:00</strong>
+        </div>
+        <div class="stat-box">
+          <span>Racha</span>
+          <strong id="streakCount">0 días</strong>
+        </div>
+        <div class="stat-box">
+          <span>Jugadas</span>
+          <strong id="turnsPlayed">0</strong>
+        </div>
+      </div>
+    </header>
+
+    <section id="streakBanner" class="streak-banner">
+      <span id="streakStatusText">Completa un hábito para ganar +10 segundos de jugada y mantener tu racha.</span>
     </section>
 
-    <section aria-labelledby="list-title">
-      <h2 id="list-title">Tareas <span id="task-count" class="count"></span></h2>
-      <ul id="task-list" class="task-list"></ul>
-      <p id="empty-state" class="muted" hidden>Todavía no hay tareas.</p>
-    </section>
+    <div class="workspace">
+      <section class="board-panel">
+        <div class="panel-head">
+          <h2>Tablero de Ajedrez</h2>
+          <span id="boardHint" class="hint-text">Gana +10 seg por hábito y pulsa Jugar para activar tu tiempo.</span>
+        </div>
+
+        <div class="game-clock-bar">
+          <div class="clock-info">
+            <span class="clock-label">Tiempo de jugada</span>
+            <strong id="gameClockDisplay" class="clock-time">00:00</strong>
+            <span id="clockPhaseBadge" class="clock-phase">En pausa</span>
+          </div>
+          <button type="button" id="playClockBtn" class="btn-primary">Jugar</button>
+        </div>
+
+        <div id="chessBoard" class="chess-board" role="grid" aria-label="Tablero de ajedrez de 8 por 8"></div>
+
+        <div class="board-footer">
+          <span id="turnStatus">Tiempo disponible: 00:00</span>
+          <div class="footer-actions">
+            <button type="button" id="resetBoardBtn" class="btn-ghost">Reiniciar Tablero</button>
+            <button type="button" id="resetAllBtn" class="btn-ghost">Reiniciar Todo</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="habits-panel">
+        <div class="panel-head">
+          <h2>Hábitos Diarios</h2>
+          <span id="doneTodayBadge" class="badge">0/0 hoy</span>
+        </div>
+
+        <form id="habitForm" class="habit-form" autocomplete="off">
+          <input id="habitInput" type="text" maxlength="70" placeholder="Nuevo hábito..." required />
+          <select id="habitCategorySelect" class="category-select" aria-label="Categoría del hábito">
+            <option value="Ejercicio">Ejercicio</option>
+            <option value="Salud">Salud</option>
+            <option value="Dormir">Dormir</option>
+            <option value="Leer">Leer</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Otro">Otro</option>
+          </select>
+          <button type="submit" class="btn-add">Añadir</button>
+        </form>
+
+        <div class="search-row">
+          <input id="habitSearchInput" type="search" placeholder="Buscar hábito..." aria-label="Buscar hábito" />
+        </div>
+
+        <div id="sortControls" class="sort-controls" aria-label="Ordenar hábitos">
+          <select id="sortCriteria1" aria-label="Ordenar por">
+            <option value="order">Orden original</option>
+            <option value="name">Nombre</option>
+            <option value="category">Categoría</option>
+            <option value="done">Completado</option>
+          </select>
+          <select id="sortDir1" aria-label="Dirección">
+            <option value="asc">Asc</option>
+            <option value="desc">Desc</option>
+          </select>
+        </div>
+
+        <div id="habitList" class="habit-list"></div>
+
+        <details class="sql-report-box">
+          <summary>Reporte SQL (H10.4 · JOIN + GROUP BY)</summary>
+          <div id="sqlReportContainer" class="sql-report-content"></div>
+        </details>
+      </aside>
+    </div>
   </main>
 
-  <footer class="site-footer">
-    <p>Lenguaje de Programación · 2026</p>
-  </footer>
+  <div id="profileModal" class="modal-backdrop" hidden aria-modal="true" role="dialog"
+    aria-labelledby="profileModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="profileModalTitle">Personalizar Perfil</h2>
+        <button type="button" id="closeProfileModalBtn" class="btn-ghost btn-sm"
+          aria-label="Cerrar ventana">Cerrar</button>
+      </div>
 
+      <div class="modal-field">
+        <label for="nicknameInput">Nombre o apodo</label>
+        <input id="nicknameInput" type="text" maxlength="32" placeholder="Escribe tu nombre o apodo..." />
+      </div>
+
+      <div class="modal-field">
+        <span>Elige la figura del avatar</span>
+        <div id="modalAvatarGrid" class="modal-avatar-grid"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="cancelProfileBtn" class="btn-ghost">Cancelar</button>
+        <button type="button" id="acceptProfileBtn" class="btn-primary">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./main.ts"></script>
 </body>
 
