@@ -26,6 +26,12 @@ interface HabitItem {
     lastDoneDay: string;
 }
 
+interface ReportRow {
+    category: string;
+    total: number;
+    done: number;
+}
+
 interface AppState {
     nickname: string;
     avatar: PieceType;
@@ -122,6 +128,23 @@ interface AudioContextConstructor {
         return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
     }
 
+    function pulseHaptic(pattern: number | number[], notifyIfUnsupported = false): void {
+        try {
+            if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                navigator.vibrate(pattern);
+                if (notifyIfUnsupported) {
+                    showToast('Vibración activada en el dispositivo.');
+                }
+            } else if (notifyIfUnsupported) {
+                showToast('Periférico de vibración no disponible en este navegador.');
+            }
+        } catch {
+            if (notifyIfUnsupported) {
+                showToast('No se pudo activar la vibración.');
+            }
+        }
+    }
+
     let audioCtx: AudioContext | null = null;
     function playTone(freq: number, durationMs: number, type: OscillatorType, gainVal: number): void {
         try {
@@ -151,21 +174,24 @@ interface AudioContextConstructor {
             osc.start();
             osc.stop(audioCtx.currentTime + durationMs / 1000 + 0.02);
         } catch {
-            // Ignorar errores de audio en navegadores restringidos
+            // Ignorar errores de audio
         }
     }
 
     function soundHabitDone(): void {
         playTone(587.33, 120, 'triangle', 0.07);
         window.setTimeout(() => playTone(880, 160, 'triangle', 0.07), 90);
+        pulseHaptic([45, 30, 65]);
     }
 
     function soundMove(captured: boolean): void {
         if (captured) {
             playTone(260, 140, 'sawtooth', 0.06);
             window.setTimeout(() => playTone(190, 150, 'sawtooth', 0.05), 70);
+            pulseHaptic([60, 25, 60]);
         } else {
             playTone(440, 85, 'sine', 0.05);
+            pulseHaptic(20);
         }
     }
 
@@ -253,6 +279,7 @@ interface AudioContextConstructor {
     let selectedSquare: { r: number; c: number } | null = null;
     let legalMoves: BoardMove[] = [];
     let draftAvatar: PieceType = state.avatar;
+    let dragSource: { r: number; c: number } | null = null;
 
     let clockActive = false;
     let opponentThinking = false;
@@ -735,9 +762,12 @@ interface AudioContextConstructor {
                 if (moveObj) cls += moveObj.capture ? ' legal capture' : ' legal';
 
                 const piece = state.board[r][c];
+                const draggable = piece && piece.color === state.playerSide && canPlayerMovePiece();
                 const svg = piece ? pieceSvg(piece.type, piece.color) : '';
 
-                html.push(`<button type="button" class="${cls}" data-r="${r}" data-c="${c}">${svg}</button>`);
+                html.push(
+                    `<button type="button" class="${cls}" data-r="${r}" data-c="${c}" draggable="${draggable ? 'true' : 'false'}">${svg}</button>`,
+                );
             }
         }
 
@@ -755,9 +785,9 @@ interface AudioContextConstructor {
             } else if (!clockActive) {
                 boardHintEl.textContent = 'Pulsa Jugar para iniciar el temporizador en tu turno.';
             } else if (wInCheck || bInCheck) {
-                boardHintEl.textContent = '¡Jaque en el tablero! Elige una pieza y toca una casilla marcada.';
+                boardHintEl.textContent = '¡Jaque en el tablero! Elige una pieza o arrástrala.';
             } else {
-                boardHintEl.textContent = `Elige una pieza ${sideLabel} y toca una casilla marcada.`;
+                boardHintEl.textContent = `Toca o arrastra una pieza ${sideLabel} hacia una casilla marcada.`;
             }
         }
     }
@@ -808,11 +838,8 @@ interface AudioContextConstructor {
         return mergeSortHabits(state.habits, comparator);
     }
 
-    function renderSqlReport(today: string): void {
-        const container = document.getElementById('sqlReportContainer');
-        if (!container) return;
-        const grouped = new Map<string, { category: string; total: number; done: number }>();
-
+    function getLocalReportRows(today: string): ReportRow[] {
+        const grouped = new Map<string, ReportRow>();
         for (const h of state.habits) {
             const cat = h.category || 'Otro';
             const row = grouped.get(cat) || { category: cat, total: 0, done: 0 };
@@ -820,8 +847,13 @@ interface AudioContextConstructor {
             if (h.lastDoneDay === today) row.done += 1;
             grouped.set(cat, row);
         }
+        return Array.from(grouped.values()).sort((a, b) => a.category.localeCompare(b.category, 'es'));
+    }
 
-        const rows = Array.from(grouped.values()).sort((a, b) => a.category.localeCompare(b.category, 'es'));
+    function renderSqlReport(today: string): void {
+        const container = document.getElementById('sqlReportContainer');
+        if (!container) return;
+        const rows = getLocalReportRows(today);
         container.innerHTML = `
       <table class="sql-report-table">
         <thead><tr><th>Categoría</th><th>Total</th><th>Hoy</th></tr></thead>
@@ -830,6 +862,23 @@ interface AudioContextConstructor {
         </tbody>
       </table>
     `;
+
+        void fetch('/api/habits/report')
+            .then((res) => (res.ok ? (res.json() as Promise<ReportRow[]>) : null))
+            .then((apiRows) => {
+                if (!apiRows || !Array.isArray(apiRows) || apiRows.length === 0) return;
+                container.innerHTML = `
+          <table class="sql-report-table">
+            <thead><tr><th>Categoría (API)</th><th>Total</th><th>Hoy</th></tr></thead>
+            <tbody>
+              ${apiRows.map((r) => `<tr><td>${escapeHtml(r.category)}</td><td>${r.total}</td><td>${r.done}</td></tr>`).join('')}
+            </tbody>
+          </table>
+        `;
+            })
+            .catch(() => {
+                // Mantener reporte local si la API no responde
+            });
     }
 
     function renderHabits(): void {
@@ -920,10 +969,31 @@ interface AudioContextConstructor {
         renderBanner();
     }
 
-    document.getElementById('themeToggleBtn')?.addEventListener('click', () => {
+    function toggleTheme(): void {
         state.theme = state.theme === 'light' ? 'dark' : 'light';
         saveState();
         applyThemeAndIcons();
+    }
+
+    function resetBoardState(): void {
+        clearOpponentAnalysis();
+        clockActive = false;
+        stopClockInterval();
+        state.board = createInitialBoard();
+        state.lastMove = null;
+        selectedSquare = null;
+        legalMoves = [];
+        saveState();
+        render();
+        if (state.playerSide === 'b') {
+            scheduleOpponentTurn();
+        }
+    }
+
+    document.getElementById('themeToggleBtn')?.addEventListener('click', toggleTheme);
+
+    document.getElementById('vibrateToggleBtn')?.addEventListener('click', () => {
+        pulseHaptic([50, 30, 50], true);
     });
 
     document.getElementById('sideToggleBtn')?.addEventListener('click', () => {
@@ -976,11 +1046,66 @@ interface AudioContextConstructor {
         closeProfileModal();
     });
 
-    document.getElementById('chessBoard')?.addEventListener('click', (e) => {
+    const boardEl = document.getElementById('chessBoard');
+    boardEl?.addEventListener('click', (e) => {
         const target = e.target as HTMLElement | null;
         const sq = target?.closest<HTMLButtonElement>('button[data-r]');
         if (!sq) return;
         handleSquareClick(Number(sq.dataset.r), Number(sq.dataset.c));
+    });
+
+    boardEl?.addEventListener('dragstart', (e) => {
+        const target = e.target as HTMLElement | null;
+        const sq = target?.closest<HTMLButtonElement>('button[data-r]');
+        if (!sq) return;
+        const r = Number(sq.dataset.r);
+        const c = Number(sq.dataset.c);
+        const piece = state.board[r][c];
+        if (!piece || piece.color !== state.playerSide || !canPlayerMovePiece()) {
+            e.preventDefault();
+            return;
+        }
+        dragSource = { r, c };
+        selectedSquare = { r, c };
+        legalMoves = getLegalMovesFor(state.board, r, c);
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', `${r},${c}`);
+        }
+    });
+
+    boardEl?.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        const target = e.target as HTMLElement | null;
+        const sq = target?.closest<HTMLButtonElement>('button[data-r]');
+        boardEl.querySelectorAll('.square.drag-over').forEach((el) => el.classList.remove('drag-over'));
+        if (sq) sq.classList.add('drag-over');
+    });
+
+    boardEl?.addEventListener('drop', (e) => {
+        e.preventDefault();
+        boardEl.querySelectorAll('.square.drag-over').forEach((el) => el.classList.remove('drag-over'));
+        const target = e.target as HTMLElement | null;
+        const sq = target?.closest<HTMLButtonElement>('button[data-r]');
+        if (!sq || !dragSource) return;
+        selectedSquare = dragSource;
+        legalMoves = getLegalMovesFor(state.board, dragSource.r, dragSource.c);
+        dragSource = null;
+        handleSquareClick(Number(sq.dataset.r), Number(sq.dataset.c));
+    });
+
+    window.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement?.tagName.toLowerCase();
+        if (activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select') return;
+        if (e.key === 'Escape') {
+            closeProfileModal();
+        } else if (e.key.toLowerCase() === 'r') {
+            resetBoardState();
+            showToast('Tablero reiniciado (atajo R).');
+        } else if (e.key.toLowerCase() === 't') {
+            toggleTheme();
+            showToast('Tema cambiado (atajo T).');
+        }
     });
 
     document.getElementById('habitForm')?.addEventListener('submit', (e) => {
@@ -1054,20 +1179,7 @@ interface AudioContextConstructor {
         }
     });
 
-    document.getElementById('resetBoardBtn')?.addEventListener('click', () => {
-        clearOpponentAnalysis();
-        clockActive = false;
-        stopClockInterval();
-        state.board = createInitialBoard();
-        state.lastMove = null;
-        selectedSquare = null;
-        legalMoves = [];
-        saveState();
-        render();
-        if (state.playerSide === 'b') {
-            scheduleOpponentTurn();
-        }
-    });
+    document.getElementById('resetBoardBtn')?.addEventListener('click', resetBoardState);
 
     document.getElementById('resetAllBtn')?.addEventListener('click', () => {
         clearOpponentAnalysis();

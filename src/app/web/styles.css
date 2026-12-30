@@ -356,6 +356,11 @@ body {
     outline-offset: -3px;
 }
 
+.square.drag-over {
+    outline: 3px dashed var(--accent);
+    outline-offset: -3px;
+}
+
 .square.legal::after {
     content: '';
     width: 28%;
@@ -417,6 +422,13 @@ button:hover:not(:disabled) {
 button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
+}
+
+.square:focus-visible,
+.mini-icon-btn:focus-visible,
+.habit-check-btn:focus-visible {
+    outline: 2px solid var(--selected-sq);
+    outline-offset: 2px;
 }
 
 .btn-primary {
