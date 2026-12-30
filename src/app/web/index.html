@@ -21,20 +21,31 @@
         <div>
           <div class="eyebrow-row">
             <span class="eyebrow">HACK HÁBITOS</span>
+            <span id="sessionBadge" class="session-pill" title="Estado de sesión">Invitado</span>
+            <span id="realtimeBadge" class="realtime-pill" title="Estado de sincronización">Sync local</span>
             <div class="mini-header-toggles">
               <button type="button" id="themeToggleBtn" class="mini-icon-btn"
-                title="Cambiar entre modo oscuro y modo claro"
+                title="Cambiar entre modo oscuro y modo claro (T)"
                 aria-label="Cambiar entre modo oscuro y modo claro"></button>
               <button type="button" id="sideToggleBtn" class="mini-icon-btn"
                 title="Cambiar entre piezas blancas y negras"
                 aria-label="Cambiar entre piezas blancas y negras"></button>
               <button type="button" id="vibrateToggleBtn" class="mini-icon-btn"
-                title="Probar periférico de vibración"
+                title="Probar periférico de vibración (H6.3)"
                 aria-label="Probar periférico de vibración">📳</button>
+              <button type="button" id="cameraToggleBtn" class="mini-icon-btn"
+                title="Abrir o cerrar cámara del teléfono (H6.3)"
+                aria-label="Abrir o cerrar cámara del teléfono">📷</button>
+              <button type="button" id="authOpenBtn" class="mini-icon-btn"
+                title="Iniciar sesión o registrarse (H11.1)"
+                aria-label="Abrir ventana de inicio de sesión o registro">🔐</button>
+              <button type="button" id="testProtectedBtn" class="mini-icon-btn"
+                title="Probar ruta protegida 403 (H11.2)"
+                aria-label="Probar acceso a ruta protegida">🛡️</button>
             </div>
           </div>
           <h1 id="playerTitle">Jugador</h1>
-          <p class="sub-hint">Toca tu avatar para elegir figura o cambiar tu apodo. Atajos: R reiniciar, T tema.</p>
+          <p class="sub-hint">Toca tu avatar para elegir figura o apodo · Atajos: <strong>R</strong> reiniciar, <strong>T</strong> tema, <strong>Esc</strong> cerrar.</p>
         </div>
       </div>
 
@@ -56,6 +67,14 @@
 
     <section id="streakBanner" class="streak-banner">
       <span id="streakStatusText">Completa un hábito para ganar +10 segundos de jugada y mantener tu racha.</span>
+    </section>
+
+    <section id="cameraPanel" class="camera-panel" hidden>
+      <div class="panel-head">
+        <h2>Cámara en vivo (H6.3)</h2>
+        <button type="button" id="closeCameraBtn" class="btn-ghost btn-sm">Cerrar cámara</button>
+      </div>
+      <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
     </section>
 
     <div class="workspace">
@@ -154,6 +173,37 @@
         <button type="button" id="cancelProfileBtn" class="btn-ghost">Cancelar</button>
         <button type="button" id="acceptProfileBtn" class="btn-primary">Aceptar</button>
       </div>
+    </div>
+  </div>
+
+  <div id="authModal" class="modal-backdrop" hidden aria-modal="true" role="dialog"
+    aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="authModalTitle">Registro e Inicio de Sesión (H11.1 · H11.2)</h2>
+        <button type="button" id="closeAuthModalBtn" class="btn-ghost btn-sm"
+          aria-label="Cerrar ventana">Cerrar</button>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tabLoginBtn" class="btn-sm auth-tab active">Iniciar sesión</button>
+        <button type="button" id="tabRegisterBtn" class="btn-sm auth-tab">Registrarse</button>
+      </div>
+
+      <form id="authForm" class="modal-field" autocomplete="off">
+        <label for="authEmailInput">Usuario o correo</label>
+        <input id="authEmailInput" type="text" maxlength="64" placeholder="ej. jugador@correo.com" required />
+
+        <label for="authPassInput">Contraseña</label>
+        <input id="authPassInput" type="password" minlength="4" maxlength="64" placeholder="••••••••" required />
+
+        <div id="authStatusMsg" class="auth-status" aria-live="polite"></div>
+
+        <div class="modal-actions">
+          <button type="button" id="logoutBtn" class="btn-ghost" hidden>Cerrar sesión</button>
+          <button type="submit" id="authSubmitBtn" class="btn-primary">Entrar</button>
+        </div>
+      </form>
     </div>
   </div>
 
