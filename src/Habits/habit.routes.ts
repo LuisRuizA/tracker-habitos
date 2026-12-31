@@ -14,8 +14,8 @@ import {
   eliminarHabito,
   listarHabitos,
   obtenerHabitoPorId,
-} from './habit.repository.js';
-import { requireRole } from '../shared/auth.js';
+} from './habit.repository.ts';
+import { requireRole } from '../shared/auth.ts';
 
 const idParam = z.coerce.number().int().positive();
 
